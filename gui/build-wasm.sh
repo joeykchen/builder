@@ -1,21 +1,20 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-cd "$(dirname "$0")"
+gui_dir="$(dirname -- "$0")"
+tools="$gui_dir/../tools"
+assets="$gui_dir/src/assets/wasm"
 
-# Copy Go wasm_exec.js
-cp -f "$(go env GOROOT)/lib/wasm/wasm_exec.js" src/assets/wasm/wasm_exec.js
+# All WASM binaries share the interpreter module's wasm_exec.js.
+GOROOT="$(go -C "$tools/ispx" env GOROOT)"
+export GOROOT GOTOOLCHAIN=local PATH="$GOROOT/bin:$PATH"
+cp -f "$GOROOT/lib/wasm/wasm_exec.js" "$assets/"
 
-# Build and copy spxls.wasm and spxls-pkgdata.zip
-( cd ../tools/spxls && ./build.sh )
-cp ../tools/spxls/spxls.wasm src/assets/wasm/spxls.wasm
-cp ../tools/spxls/spxls-pkgdata.zip src/assets/wasm/spxls-pkgdata.zip
+(cd "$tools/spxls" && ./build.sh)
+cp "$tools/spxls/spxls.wasm" "$tools/spxls/spxls-pkgdata.zip" "$assets/"
 
-# Build and copy ispx.wasm
-( cd ../tools/ispx && ./build.sh )
-cp ../tools/ispx/ispx.wasm src/assets/wasm/ispx.wasm
+"$tools/ispx/build.sh"
+cp "$tools/ispx/ispx.wasm" "$assets/"
 
-# Build the default executor bundle. It composes xgoexec with the Tutorial
-# framework; other framework bundles can be added without changing xgoexec.
-( cd ../tools/xgoexec-bundle && ./build.sh )
-cp ../tools/xgoexec-bundle/xgoexec.wasm src/assets/wasm/xgoexec.wasm
+(cd "$tools/xgoexec-bundle" && ./build.sh)
+cp "$tools/xgoexec-bundle/xgoexec.wasm" "$assets/"
